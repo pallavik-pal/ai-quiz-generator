@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>AI-Based Quiz Generator</title>
+
+<style>
+
+*{
+  box-sizing:border-box;
+}
+
+body{
+  margin:0;
+  font-family:Arial, sans-serif;
+  background:linear-gradient(135deg,#667eea,#764ba2);
+  display:flex;
+  justify-content:center;
+  padding:40px 15px;
+  min-height:100vh;
+}
+
+/* MAIN CONTAINER */
+.container{
+  width:600px;
+  max-width:100%;
+  background:white;
+  border-radius:18px;
+  padding:28px;
+  box-shadow:0 10px 30px rgba(0,0,0,0.2);
+}
+
+/* START PAGE */
+.start-box{
+  text-align:center;
+}
+
+/* TOP DESIGN */
+.top-design{
+  height:100px;
+  border-radius:16px;
+  background:linear-gradient(to right,#4f46e5,#7c3aed);
+  margin-bottom:25px;
+}
+
+/* TITLE */
+.start-box h1{
+  margin:0;
+  color:#4338ca;
+  font-size:34px;
+}
+
+.start-box p{
+  color:#555;
+  margin-top:12px;
+  margin-bottom:28px;
+  line-height:1.6;
+}
+
+/* FEATURE CARDS */
+.features{
+  display:flex;
+  gap:12px;
+  margin-bottom:28px;
+}
+
+.feature-card{
+  flex:1;
+  background:#eef2ff;
+  padding:15px;
+  border-radius:12px;
+}
+
+.feature-card h3{
+  margin:0;
+  color:#4338ca;
+  font-size:16px;
+}
+
+.feature-card span{
+  color:#666;
+  font-size:13px;
+}
+
+/* INPUT ROW */
+.row{
+  display:flex;
+  gap:12px;
+}
+
+.row input{
+  flex:1;
+  padding:14px;
+  border:2px solid #c7d2fe;
+  border-radius:10px;
+  outline:none;
+  font-size:15px;
+  background:#f8fafc;
+}
+
+.row input:focus{
+  border-color:#6366f1;
+  background:white;
+}
+
+/* BUTTON */
+button{
+  padding:14px 18px;
+  border:none;
+  border-radius:10px;
+  background:linear-gradient(to right,#4f46e5,#7c3aed);
+  color:white;
+  font-weight:bold;
+  cursor:pointer;
+  transition:0.2s;
+}
+
+button:hover{
+  opacity:0.9;
+}
+
+/* TOP BAR */
+.top-bar{
+  display:flex;
+  justify-content:space-between;
+  margin-bottom:15px;
+  color:#4338ca;
+  font-weight:bold;
+}
+
+/* PROGRESS BAR */
+.progress-box{
+  width:100%;
+  height:10px;
+  background:#ddd;
+  border-radius:20px;
+  margin-bottom:20px;
+}
+
+.progress{
+  width:0%;
+  height:100%;
+  background:linear-gradient(to right,#4f46e5,#7c3aed);
+  border-radius:20px;
+  transition:0.3s;
+}
+
+/* QUESTION */
+.question{
+  margin-top:18px;
+  padding:18px;
+  border-radius:12px;
+  background:#f8fafc;
+  border:2px solid #e0e7ff;
+}
+
+.question p{
+  margin-top:0;
+  margin-bottom:15px;
+  color:#1e293b;
+  font-size:16px;
+  font-weight:bold;
+}
+
+/* OPTIONS TABLE */
+.options-table{
+  width:100%;
+  border-collapse:collapse;
+}
+
+.options-table tr{
+  background:white;
+  border-radius:8px;
+}
+
+.options-table td{
+  padding:10px;
+  vertical-align:middle;
+}
+
+/* RADIO COLUMN */
+.radio-col{
+  width:40px;
+  text-align:center;
+}
+
+/* TEXT COLUMN */
+.text-col{
+  text-align:left;
+  color:#374151;
+}
+
+/* ACTION BUTTONS */
+.actions{
+  display:flex;
+  gap:12px;
+  margin-top:25px;
+}
+
+.actions button{
+  flex:1;
+}
+
+/* SCORE */
+#score{
+  text-align:center;
+  color:#4338ca;
+  margin-top:22px;
+  font-size:22px;
+  font-weight:bold;
+}
+
+/* CORRECT / WRONG */
+.correct{
+  background:#bbf7d0 !important;
+}
+
+.wrong{
+  background:#fecaca !important;
+}
+
+/* HIDDEN */
+.hidden{
+  display:none;
+}
+
+</style>
+</head>
+
+<body>
+
+<!-- START PAGE -->
+<div id="startPage" class="container start-box">
+
+  <div class="top-design"></div>
+
+  <h1>AI-Based Quiz Generator</h1>
+
+  <p>
+    Create smart quizzes instantly on any topic like
+    Animals, Python, Science, Technology and more.
+  </p>
+
+  <!-- FEATURES -->
+  <div class="features">
+
+    <div class="feature-card">
+      <h3>5 Questions</h3>
+      <span>Auto Generated</span>
+    </div>
+
+    <div class="feature-card">
+      <h3>Instant Quiz</h3>
+      <span>Any Topic</span>
+    </div>
+
+    <div class="feature-card">
+      <h3>Easy UI</h3>
+      <span>Fast & Simple</span>
+    </div>
+
+  </div>
+
+  <!-- INPUT -->
+  <div class="row">
+    <input id="topic" placeholder="Enter topic (animals, python)">
+    <button onclick="startQuiz()">Generate Quiz</button>
+  </div>
+
+</div>
+
+<!-- QUIZ PAGE -->
+<div id="quizPage" class="container hidden">
+
+  <!-- TOP BAR -->
+  <div class="top-bar">
+    <div id="timer">Time: 60s</div>
+    <div id="liveScore">Score: 0</div>
+  </div>
+
+  <!-- PROGRESS -->
+  <div class="progress-box">
+    <div id="progress" class="progress"></div>
+  </div>
+
+  <!-- QUESTIONS -->
+  <div id="quiz"></div>
+
+  <!-- ACTION BUTTONS -->
+  <div class="actions">
+    <button onclick="submitQuiz()">Submit</button>
+    <button onclick="restart()">Restart</button>
+  </div>
+
+  <!-- FINAL SCORE -->
+  <div id="score"></div>
+
+</div>
+
+<script>
+
+let answers = [];
+let timer = 60;
+let timerInterval;
+
+// START QUIZ
+async function startQuiz(){
+
+  const topic = document.getElementById("topic").value;
+
+  if(topic.trim() === ""){
+    alert("Please enter topic");
+    return;
+  }
+
+  const res = await fetch("http://127.0.0.1:5000/generate",{
+    method:"POST",
+    headers:{
+      "Content-Type":"application/json"
+    },
+    body:JSON.stringify({topic})
+  });
+
+  const data = await res.json();
+
+  document.getElementById("startPage").classList.add("hidden");
+  document.getElementById("quizPage").classList.remove("hidden");
+
+  loadQuiz(data.data);
+
+  startTimer();
+}
+
+// LOAD QUIZ
+function loadQuiz(qs){
+
+  const quiz = document.getElementById("quiz");
+
+  quiz.innerHTML = "";
+
+  answers = [];
+
+  qs.forEach((q,i)=>{
+
+    answers.push(q.answer);
+
+    const div = document.createElement("div");
+    div.className = "question";
+
+    // QUESTION TITLE
+    const title = document.createElement("p");
+    title.innerText = (i+1) + ". " + q.question;
+
+    div.appendChild(title);
+
+    // OPTIONS TABLE
+    const table = document.createElement("table");
+    table.className = "options-table";
+
+    q.options.forEach((opt,j)=>{
+
+      const row = document.createElement("tr");
+
+      // RADIO
+      const td1 = document.createElement("td");
+      td1.className = "radio-col";
+
+      const input = document.createElement("input");
+
+      input.type = "radio";
+      input.name = "q"+i;
+      input.value = ["A","B","C","D"][j];
+
+      input.onclick = updateProgress;
+
+      td1.appendChild(input);
+
+      // TEXT
+      const td2 = document.createElement("td");
+      td2.className = "text-col";
+      td2.innerText = opt;
+
+      row.appendChild(td1);
+      row.appendChild(td2);
+
+      table.appendChild(row);
+
+    });
+
+    div.appendChild(table);
+
+    quiz.appendChild(div);
+
+  });
+
+}
+
+// UPDATE PROGRESS
+function updateProgress(){
+
+  const checked = document.querySelectorAll('input[type="radio"]:checked').length;
+
+  const percent = (checked / answers.length) * 100;
+
+  document.getElementById("progress").style.width = percent + "%";
+}
+
+// TIMER
+function startTimer(){
+
+  timerInterval = setInterval(()=>{
+
+    timer--;
+
+    document.getElementById("timer").innerText = "Time: " + timer + "s";
+
+    if(timer <= 0){
+      clearInterval(timerInterval);
+      submitQuiz();
+    }
+
+  },1000);
+
+}
+
+// SUBMIT
+function submitQuiz(){
+
+  clearInterval(timerInterval);
+
+  let score = 0;
+
+  answers.forEach((ans,i)=>{
+
+    const selected =
+      document.querySelector(`input[name="q${i}"]:checked`);
+
+    const options =
+      document.getElementsByName(`q${i}`);
+
+    options.forEach(opt=>{
+
+      if(opt.value === ans){
+        opt.parentElement.parentElement.classList.add("correct");
+      }
+
+      if(opt.checked && opt.value !== ans){
+        opt.parentElement.parentElement.classList.add("wrong");
+      }
+
+    });
+
+    if(selected && selected.value === ans){
+      score++;
+    }
+
+  });
+
+  document.getElementById("liveScore").innerText =
+    "Score: " + score;
+
+  document.getElementById("score").innerText =
+    "Final Score: " + score + "/" + answers.length;
+
+}
+
+// RESTART
+function restart(){
+  location.reload();
+}
+
+</script>
+
+</body>
+</html>

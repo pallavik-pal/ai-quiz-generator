@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard – AI Quiz Generator</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:#000;color:#e7e9ea;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:24px 16px}
+.navbar{width:760px;max-width:100%;display:flex;justify-content:space-between;align-items:center;margin-bottom:24px;padding-bottom:16px;border-bottom:1px solid #2f3336}
+.navbar .brand{color:#fff;font-size:20px;font-weight:800}
+.navbar .nav-links{display:flex;gap:6px}
+.navbar .nav-links a{color:#e7e9ea;text-decoration:none;font-size:14px;font-weight:600;padding:8px 16px;border-radius:9999px;border:1px solid #2f3336;transition:.2s}
+.navbar .nav-links a:hover{background:#16181c}
+.card{width:760px;max-width:100%;background:#000;border:1px solid #2f3336;border-radius:16px;padding:28px;margin-bottom:16px}
+.card-title{color:#fff;font-size:18px;font-weight:800;margin-bottom:20px}
+.stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:24px}
+.stat-card{background:#16181c;border:1px solid #2f3336;border-radius:16px;padding:20px;text-align:center;transition:.2s}
+.stat-card:hover{border-color:#1d9bf0;transform:translateY(-2px)}
+.stat-card .num{font-size:34px;font-weight:800;color:#1d9bf0}
+.stat-card .label{font-size:13px;color:#71767b;margin-top:4px}
+.btn{padding:10px 20px;border:none;border-radius:9999px;background:#1d9bf0;color:#fff;font-weight:700;cursor:pointer;font-size:14px;text-decoration:none;display:inline-block;transition:.2s}
+.btn:hover{background:#1a8cd8}
+.chart-wrap{position:relative;height:220px;margin-bottom:8px}
+table{width:100%;border-collapse:collapse}
+thead tr{border-bottom:1px solid #2f3336}
+th{padding:12px 16px;text-align:left;color:#71767b;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.05em}
+td{padding:14px 16px;border-bottom:1px solid #16181c;font-size:14px;color:#e7e9ea}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:#16181c}
+.badge{display:inline-block;padding:2px 10px;border-radius:9999px;font-size:12px;font-weight:700}
+.badge-easy{background:#001a0a;color:#00ba7c;border:1px solid #00ba7c44}
+.badge-medium{background:#1a1200;color:#ffd400;border:1px solid #ffd40044}
+.badge-hard{background:#1a0000;color:#f4212e;border:1px solid #f4212e44}
+.score-bar-wrap{display:flex;align-items:center;gap:10px}
+.score-bar{flex:1;height:4px;background:#2f3336;border-radius:9999px;overflow:hidden}
+.score-fill{height:100%;border-radius:9999px;background:#1d9bf0}
+.empty{text-align:center;padding:40px;color:#71767b;font-size:15px}
+.empty a{color:#1d9bf0;text-decoration:none}
+@media(max-width:600px){.stats-grid{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+
+<div class="navbar">
+  <div class="brand">🧠 AI Quiz Generator</div>
+  <div class="nav-links">
+    <a href="/">+ New Quiz</a>
+    <a href="#" onclick="logout()">{{ user.username }} ↗</a>
+  </div>
+</div>
+
+<!-- STATS -->
+<div class="card">
+  <div class="card-title">Your Stats</div>
+  <div class="stats-grid">
+    <div class="stat-card"><div class="num" id="totalQuizzes">–</div><div class="label">Quizzes Taken</div></div>
+    <div class="stat-card"><div class="num" id="avgScore">–</div><div class="label">Avg Score</div></div>
+    <div class="stat-card"><div class="num" id="bestScore">–</div><div class="label">Best Score</div></div>
+    <div class="stat-card"><div class="num" id="topicsCount">–</div><div class="label">Topics</div></div>
+  </div>
+</div>
+
+<!-- CHART -->
+<div class="card">
+  <div class="card-title">Score History</div>
+  <div class="chart-wrap">
+    <canvas id="scoreChart"></canvas>
+  </div>
+</div>
+
+<!-- HISTORY TABLE -->
+<div class="card">
+  <div class="card-title">Recent Quizzes</div>
+  <table>
+    <thead>
+      <tr><th>#</th><th>Topic</th><th>Difficulty</th><th>Score</th><th>Progress</th><th>Date</th></tr>
+    </thead>
+    <tbody id="historyBody">
+      <tr><td colspan="6"><div class="empty">Loading...</div></td></tr>
+    </tbody>
+  </table>
+</div>
+
+<script>
+let chartInstance = null;
+
+async function loadStats(){
+  const res=await fetch("/api/stats");
+  const d=await res.json();
+  document.getElementById("totalQuizzes").textContent=d.total_quizzes;
+  document.getElementById("avgScore").textContent=d.avg_score+"%";
+  document.getElementById("bestScore").textContent=d.best_score+"%";
+  document.getElementById("topicsCount").textContent=d.topics;
+}
+
+async function loadHistory(){
+  const res=await fetch("/api/history");
+  const records=await res.json();
+  const tbody=document.getElementById("historyBody");
+
+  if(!records.length){
+    tbody.innerHTML='<tr><td colspan="6"><div class="empty">No quizzes yet. <a href="/">Take your first quiz!</a></div></td></tr>';
+    renderChart([]);
+    return;
+  }
+
+  tbody.innerHTML=records.map((r,i)=>`
+    <tr>
+      <td style="color:#71767b">${i+1}</td>
+      <td><strong>${r.topic}</strong></td>
+      <td><span class="badge badge-${r.difficulty}">${r.difficulty.toUpperCase()}</span></td>
+      <td style="color:#1d9bf0;font-weight:700">${r.score}/${r.total}</td>
+      <td>
+        <div class="score-bar-wrap">
+          <div class="score-bar"><div class="score-fill" style="width:${r.percent}%"></div></div>
+          <span style="font-size:13px;color:#71767b;min-width:36px">${r.percent}%</span>
+        </div>
+      </td>
+      <td style="color:#71767b;font-size:13px">${r.date}</td>
+    </tr>`).join("");
+
+  renderChart(records.slice().reverse());
+}
+
+function renderChart(records){
+  const ctx=document.getElementById("scoreChart").getContext("2d");
+  if(chartInstance) chartInstance.destroy();
+
+  if(!records.length){
+    ctx.fillStyle="#71767b";
+    ctx.font="14px Arial";
+    ctx.textAlign="center";
+    ctx.fillText("No data yet — take a quiz to see your progress!",ctx.canvas.width/2,110);
+    return;
+  }
+
+  chartInstance=new Chart(ctx,{
+    type:"line",
+    data:{
+      labels:records.map(r=>r.topic.length>12?r.topic.slice(0,12)+"…":r.topic),
+      datasets:[{
+        label:"Score %",
+        data:records.map(r=>r.percent),
+        borderColor:"#1d9bf0",
+        backgroundColor:"rgba(29,155,240,0.1)",
+        borderWidth:2,
+        pointBackgroundColor:"#1d9bf0",
+        pointRadius:5,
+        pointHoverRadius:7,
+        fill:true,
+        tension:.4
+      }]
+    },
+    options:{
+      responsive:true,
+      maintainAspectRatio:false,
+      plugins:{
+        legend:{display:false},
+        tooltip:{
+          backgroundColor:"#16181c",
+          borderColor:"#2f3336",
+          borderWidth:1,
+          titleColor:"#e7e9ea",
+          bodyColor:"#71767b",
+          callbacks:{label:ctx=>`Score: ${ctx.raw}%`}
+        }
+      },
+      scales:{
+        x:{ticks:{color:"#71767b",font:{size:11}},grid:{color:"#16181c"}},
+        y:{min:0,max:100,ticks:{color:"#71767b",font:{size:11},callback:v=>v+"%"},grid:{color:"#16181c"}}
+      }
+    }
+  });
+}
+
+async function logout(){
+  await fetch("/api/logout",{method:"POST"});
+  window.location.href="/login";
+}
+
+loadStats(); loadHistory();
+</script>
+</body>
+</html>
